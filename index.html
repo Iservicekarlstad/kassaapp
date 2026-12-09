@@ -984,8 +984,8 @@
           <input type="text" id="tr_rv_new_bestallarId" placeholder="T.ex. 12345">
         </div>
         <div class="field">
-          <label>Avdelning/Namn</label>
-          <input type="text" id="tr_rv_new_avdelning" placeholder="T.ex. IT-avdelningen">
+          <label>Ärendenummer NSP</label>
+          <input type="text" id="tr_rv_new_avdelning" placeholder="T.ex. 1234567">
         </div>
         <div class="field">
           <label>Användare</label>
@@ -2609,7 +2609,7 @@ const LS_SHEETS_URL = 'kassaapp_sheets_url_v1';
 const SHEETS_KASSA_COLS = 10; // datum, oppning, innan, fattIn, utgift, efter, stangning, varde, diff, kommentar
 
 // Versionsstämpel – visas i Google Sheets-panelen så man kan se om en dator kör en gammal kopia av appen.
-const KASSAAPP_VERSION = '2026-11-21f';
+const KASSAAPP_VERSION = '2026-12-09a';
 // Rättar vanliga fel i inklistrade adresser. Viktigast: är man inloggad på flera Google-konton kopierar
 // webbläsaren adressen som ".../macros/u/1/s/.../exec" – den kräver inloggning, och då blockerar
 // webbläsaren svaret ("Failed to fetch"). Tar även bort mellanslag/radbrytningar och "?..."-parametrar,
@@ -3954,7 +3954,8 @@ const TR_DEFAULT_LIST_NAMES = {
 const TR_STAGE_FIELDS = {
   regionvarmland: [
     { key:'bestallarId', label:'Beställar-ID', placeholder:'T.ex. 12345', required:true },
-    { key:'avdelning', label:'Avdelning/Namn', placeholder:'T.ex. IT-avdelningen', required:false },
+    // Nyckeln heter fortfarande 'avdelning' (fältet hette förr Avdelning/Namn) så att gamla kort tolkas som förut.
+    { key:'avdelning', label:'Ärendenummer NSP', placeholder:'T.ex. 1234567', required:false },
     { key:'anvandare', label:'Användare', placeholder:'Användarens namn', required:false },
     { key:'vad', label:'Vad som har lagats', placeholder:'T.ex. Skärmbyte', required:false }
   ],
@@ -4402,6 +4403,7 @@ const TR_TEXT_LABELS = {
   namn: ['namn','kundnamn','kund','kontaktperson','kontakt','beställare'],
   telefon: ['telefonnummer','telefon','tel','tel nr','telnr','tfn','mobilnummer','mobil','mobilnr','nummer','nr'],
   referens: ['referens','er referens','ref','märkning','ordernummer','ordernr'],
+  avdelning: ['ärendenummer nsp','ärendenummer','ärendenr','ärende','nsp','nsp-nummer','avdelning'],
   vad: ['vad har lagats','vad som har lagats','vad har de lagat','vad ska beställas','vad','lagat','reparation','åtgärd','beställ','beställning','del','övrigt']
 };
 const TR_TEXT_FIELD_NAMES = { foretag:'företag', namn:'namn', telefon:'telefon', referens:'referens', vad:'vad' };
@@ -4441,7 +4443,7 @@ function trExtractLabeled(text, aliasesByKey){
   return out;
 }
 // Etiketter för listor med eget fältschema (Region Värmland, Länsförsäkringar): fältets egen etikett
-// (och delarna i t.ex. "Avdelning/Namn"), plus de vanliga varianterna för namn/telefon/vad.
+// (och delarna i t.ex. "Beställar-ID"), plus de vanliga varianterna för namn/telefon/vad/ärendenummer.
 function trGenericAliases(schema){
   const out = {};
   schema.forEach(field=>{
