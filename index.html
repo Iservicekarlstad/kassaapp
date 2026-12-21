@@ -1120,13 +1120,32 @@
 
       <div class="ga-step">
         <h3><span class="ga-num">2</span> Säljaren</h3>
-        <div class="ga-grid">
-          <div class="field"><label>För- och efternamn</label><input type="text" id="ga_saljare" placeholder="Förnamn Efternamn"></div>
-          <div class="field"><label>Telefon</label><input type="tel" id="ga_saljartel" placeholder="070-123 45 67"></div>
+        <select id="ga_saljartyp" class="hidden"><option value="privat">Privat</option><option value="foretag">Företag</option></select>
+        <div class="ga-seg" data-for="ga_saljartyp">
+          <button type="button" data-value="privat">Privat</button>
+          <button type="button" data-value="foretag">Företag</button>
+        </div>
+        <div id="ga_privat_falt" class="ga-sub">
+          <div class="ga-grid">
+            <div class="field"><label>För- och efternamn</label><input type="text" id="ga_saljare" placeholder="Förnamn Efternamn"></div>
+            <div class="field"><label>Telefon</label><input type="tel" id="ga_saljartel" placeholder="070-123 45 67"></div>
+          </div>
+        </div>
+        <div id="ga_foretag_falt" class="ga-sub hidden">
+          <div class="ga-grid"><div class="field"><label>Företagets namn</label><input type="text" id="ga_foretag" maxlength="50" placeholder="T.ex. Företaget AB"></div></div>
+          <div class="ga-sub">
+            <label class="small" style="display:block;margin-bottom:6px;font-weight:500;">Har telefonen moms?</label>
+            <select id="ga_moms" class="hidden"><option value="">Välj…</option><option value="nej">Nej</option><option value="ja">Ja</option></select>
+            <div class="ga-seg" data-for="ga_moms">
+              <button type="button" data-value="ja">Ja, med moms</button>
+              <button type="button" data-value="nej">Nej, utan moms</button>
+            </div>
+            <div class="ga-hint" id="ga_moms_hint"></div>
+          </div>
         </div>
       </div>
 
-      <div class="ga-step">
+      <div class="ga-step" id="ga_betal_steg">
         <h3><span class="ga-num">3</span> Betalning till säljaren</h3>
         <select id="ga_betalning" class="hidden">
           <option value="">Välj…</option>
@@ -2609,7 +2628,7 @@ const LS_SHEETS_URL = 'kassaapp_sheets_url_v1';
 const SHEETS_KASSA_COLS = 10; // datum, oppning, innan, fattIn, utgift, efter, stangning, varde, diff, kommentar
 
 // Versionsstämpel – visas i Google Sheets-panelen så man kan se om en dator kör en gammal kopia av appen.
-const KASSAAPP_VERSION = '2026-12-09a';
+const KASSAAPP_VERSION = '2026-12-21a';
 // Rättar vanliga fel i inklistrade adresser. Viktigast: är man inloggad på flera Google-konton kopierar
 // webbläsaren adressen som ".../macros/u/1/s/.../exec" – den kräver inloggning, och då blockerar
 // webbläsaren svaret ("Failed to fetch"). Tar även bort mellanslag/radbrytningar och "?..."-parametrar,
@@ -5915,7 +5934,7 @@ function gaVisaSkapad(a, warning){
   gaVisa('<div style="font-size:13px;">Artikel skapad i Fortnox</div>'
     + '<div style="font-size:30px;font-weight:700;margin:4px 0;">' + escapeHtml(a.articleNumber) + '</div>'
     + '<div>' + escapeHtml(a.description || '') + '</div>'
-    + (a.imei ? '<div class="small">IMEI ' + escapeHtml(a.imei) + (a.quantityInStock !== undefined ? ' · i lager: ' + escapeHtml(a.quantityInStock) : '') + '</div>' : '')
+    + (a.imei ? '<div class="small">IMEI ' + escapeHtml(a.imei) + (a.quantityInStock !== undefined ? ' · i lager: ' + escapeHtml(a.quantityInStock) : '') + (a.salesAccount ? ' · försäljningskonto ' + escapeHtml(a.salesAccount) : '') + '</div>' : '')
     + (warning ? '<div style="margin-top:8px;color:var(--coral-dark);">⚠ ' + escapeHtml(warning) + '</div>' : ''), true);
 }
 
@@ -5923,19 +5942,25 @@ document.getElementById('ga_spara').addEventListener('click', async ()=>{
   const btn = document.getElementById('ga_spara');
   const description = gaBenamning();
   const imei = gaImei();
-  const namn = document.getElementById('ga_saljare').value.trim();
-  const tel = document.getElementById('ga_saljartel').value.trim();
+  const foretag = document.getElementById('ga_saljartyp').value === 'foretag';
+  const momsVal = document.getElementById('ga_moms').value;
+  const namn = document.getElementById(foretag ? 'ga_foretag' : 'ga_saljare').value.trim();
+  const tel = foretag ? '' : document.getElementById('ga_saljartel').value.trim();
   const salesPrice = parseAmount(document.getElementById('ga_pris').value);
   const k = gaKalkyl();
   const purchasePrice = k.kalkyl;
   const fel = [];
   if(!description) fel.push('modell, minne och färg');
-  if(!namn || !tel) fel.push('säljarens namn och telefon');
+  if(foretag){
+    if(!namn) fel.push('företagets namn');
+    if(!momsVal) fel.push('om telefonen har moms eller inte');
+  } else if(!namn || !tel) fel.push('säljarens namn och telefon');
   if(imei.length !== 15) fel.push('IMEI (15 siffror)');
   if(!(salesPrice > 0)) fel.push('pris ut');
   if(!(k.inkop > 0)) fel.push('inköp');
   if(!k.reparator) fel.push('vem som köpt in / reparatör');
-  const betal = gaBetalUppgifter();
+  // Företag: ingen Swish/bank och inget betalningskort i Trello.
+  const betal = foretag ? {} : gaBetalUppgifter();
   if(betal.fel) fel.push(betal.fel);
   if(fel.length){ alert('Fyll i: ' + fel.join(', ') + '.'); return; }
   const betalkort = an => ({ namn, tel, inkop: k.inkop, betal, artikelnummer: an });
@@ -5946,7 +5971,7 @@ document.getElementById('ga_spara').addEventListener('click', async ()=>{
   btn.disabled = true;
   gaVisa('Skapar artikeln i Fortnox… (kan ta upp till en minut)', true);
   const payload = { type:'fortnox_create_article', key: loadFortnoxKey(), description, imei, manufacturer, salesPrice, purchasePrice,
-    note: gaAnteckning(k) };
+    moms: foretag && momsVal === 'ja', note: gaAnteckning(k) };
   try{
     let data = null;
     try{
@@ -5960,10 +5985,10 @@ document.getElementById('ga_spara').addEventListener('click', async ()=>{
       gaVisa('Fick inget tydligt svar – kontrollerar om artikeln ändå skapades…', true);
       const hits = await gaFindImei(imei);
       if(hits.length){
-        gaVisaSkapad(hits[0], 'Svaret från Fortnox kom inte fram, men artikeln finns. Kontrollera pris ut och kalkylkostnad i Fortnox.');
+        gaVisaSkapad(hits[0], 'Svaret från Fortnox kom inte fram, men artikeln finns. Kontrollera pris ut, kalkylkostnad och försäljningskonto (' + (payload.moms ? '3021' : '3200') + ') i Fortnox.');
         const u = betalkort(hits[0].articleNumber);
         gaEfterSkapad();
-        await gaBetalkortEfterArtikel(u);
+        if(!foretag) await gaBetalkortEfterArtikel(u);
         return;
       }
       throw new Error('Ingen artikel med det här IMEI-numret hittades – försök igen. (' + fortnoxTimeoutMessage(err) + ')');
@@ -5977,7 +6002,7 @@ document.getElementById('ga_spara').addEventListener('click', async ()=>{
     gaVisaSkapad(data.article, data.warning);
     const u = betalkort(data.article.articleNumber);
     gaEfterSkapad();
-    await gaBetalkortEfterArtikel(u);
+    if(!foretag) await gaBetalkortEfterArtikel(u);
   }catch(err){
     gaVisa('Kunde inte skapa artikeln: ' + escapeHtml(err.message), false);
   }finally{
@@ -6023,6 +6048,18 @@ function gaBetalningChanged(){
   document.getElementById('ga_konto_field').classList.toggle('hidden', v !== 'bank');
 }
 document.getElementById('ga_betalning').addEventListener('change', gaBetalningChanged);
+// Privat: namn, telefon och betalning. Företag: bara företagsnamn och om telefonen har moms (styr försäljningskontot).
+function gaSaljartypChanged(){
+  gaSyncKnappar();
+  const foretag = document.getElementById('ga_saljartyp').value === 'foretag';
+  document.getElementById('ga_privat_falt').classList.toggle('hidden', foretag);
+  document.getElementById('ga_foretag_falt').classList.toggle('hidden', !foretag);
+  document.getElementById('ga_betal_steg').classList.toggle('hidden', foretag);
+  const moms = document.getElementById('ga_moms').value;
+  document.getElementById('ga_moms_hint').textContent = moms ? 'Försäljningskonto i Fortnox: ' + (moms === 'ja' ? '3021' : '3200') : '';
+  document.querySelectorAll('#tab-artikel .ga-step:not(.hidden) .ga-num').forEach((n, i) => { n.textContent = i + 1; });
+}
+['ga_saljartyp','ga_moms'].forEach(id => document.getElementById(id).addEventListener('change', gaSaljartypChanged));
 // Personnummer: 10 eller 12 siffror med kontrollsiffra (Luhn på de 10 sista). Returnerar ÅÅÅÅMMDD-XXXX /
 // ÅÅMMDD-XXXX, eller null om det inte stämmer.
 function gaPersonnummer(raw){
@@ -6114,8 +6151,11 @@ function gaEfterSkapad(){
   ['ga_pnr','ga_clearing','ga_konto'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('ga_betalning').value = '';
   gaBetalningChanged();
+  document.getElementById('ga_saljartyp').value = 'privat';
+  document.getElementById('ga_moms').value = '';
+  gaSaljartypChanged();
   // Reparatören står kvar (samma person gör ofta flera), resten av kalkylen nollställs.
-  ['ga_imei','ga_saljare','ga_saljartel','ga_inkop','ga_anmarkning'].forEach(id => document.getElementById(id).value = '');
+  ['ga_imei','ga_saljare','ga_saljartel','ga_foretag','ga_inkop','ga_anmarkning'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('ga_ovrigt').value = '0';
   ['ga_arbetstid','ga_display','ga_batteri','ga_baksida'].forEach(id => document.getElementById(id).value = '0');
   gaPrisAuto = true;
