@@ -1270,6 +1270,19 @@
 
 <!-- Historik: högerklick på ett kort (i Att beställa, Beställt eller Arkivet) visar när kortet flyttades
      mellan listor, hämtat direkt från Trellos egen aktivitetslogg för kortet. -->
+<!-- Gör artikel: IMEI-numret finns redan i Fortnox -->
+<div class="modal-overlay hidden" id="ga_imei_overlay" role="dialog" aria-modal="true" aria-labelledby="ga_imei_rubrik">
+  <div class="card">
+    <h2 id="ga_imei_rubrik">Är telefonen såld av iService tidigare?</h2>
+    <p class="small" style="margin:0 0 10px;">IMEI-numret finns redan i Fortnox:</p>
+    <div id="ga_imei_lista"></div>
+    <p class="small" style="margin:12px 0 14px;"><b>JA</b> – vi har köpt in den igen, och en ny artikel skapas med samma IMEI.<br><b>NEJ</b> – numret är förmodligen felskrivet, och ingen artikel skapas.</p>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="btn" id="ga_imei_ja" style="flex:1;">JA</button>
+      <button type="button" class="btn secondary" id="ga_imei_nej" style="flex:1;">NEJ</button>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay hidden" id="tr_history_overlay">
   <div class="card" id="tr_history_modal" style="max-width:480px;">
     <h2 id="tr_history_title">Historik</h2>
@@ -2628,7 +2641,7 @@ const LS_SHEETS_URL = 'kassaapp_sheets_url_v1';
 const SHEETS_KASSA_COLS = 10; // datum, oppning, innan, fattIn, utgift, efter, stangning, varde, diff, kommentar
 
 // Versionsstämpel – visas i Google Sheets-panelen så man kan se om en dator kör en gammal kopia av appen.
-const KASSAAPP_VERSION = '2026-12-21a';
+const KASSAAPP_VERSION = '2026-12-21b';
 // Rättar vanliga fel i inklistrade adresser. Viktigast: är man inloggad på flera Google-konton kopierar
 // webbläsaren adressen som ".../macros/u/1/s/.../exec" – den kräver inloggning, och då blockerar
 // webbläsaren svaret ("Failed to fetch"). Tar även bort mellanslag/radbrytningar och "?..."-parametrar,
@@ -5938,6 +5951,23 @@ function gaVisaSkapad(a, warning){
     + (warning ? '<div style="margin-top:8px;color:var(--coral-dark);">⚠ ' + escapeHtml(warning) + '</div>' : ''), true);
 }
 
+// Frågar om en telefon vars IMEI redan finns är såld av oss tidigare. Ger true (JA) eller false (NEJ/Esc).
+function gaFragaSald(artiklar){
+  const ov = document.getElementById('ga_imei_overlay');
+  document.getElementById('ga_imei_lista').innerHTML = artiklar.map(a =>
+    '<div class="result-box" style="margin:0 0 6px;font-size:14px;"><b>' + escapeHtml(a.articleNumber) + '</b> – ' + escapeHtml(a.description || '')
+    + (Number(a.quantityInStock) > 0 ? '<div style="margin-top:4px;color:var(--coral-dark);">⚠ Ligger fortfarande i lager (' + escapeHtml(a.quantityInStock) + ' st) – kanske är telefonen redan inlagd?</div>' : '') + '</div>').join('');
+  ov.classList.remove('hidden');
+  const ja = document.getElementById('ga_imei_ja'), nej = document.getElementById('ga_imei_nej');
+  nej.focus();
+  return new Promise(klar=>{
+    const svara = v=>{ ov.classList.add('hidden'); ja.onclick = nej.onclick = null; document.removeEventListener('keydown', esc); klar(v); };
+    const esc = e=>{ if(e.key === 'Escape') svara(false); };
+    ja.onclick = ()=>svara(true); nej.onclick = ()=>svara(false);
+    document.addEventListener('keydown', esc);
+  });
+}
+
 document.getElementById('ga_spara').addEventListener('click', async ()=>{
   const btn = document.getElementById('ga_spara');
   const description = gaBenamning();
@@ -5972,18 +6002,20 @@ document.getElementById('ga_spara').addEventListener('click', async ()=>{
   gaVisa('Skapar artikeln i Fortnox… (kan ta upp till en minut)', true);
   const payload = { type:'fortnox_create_article', key: loadFortnoxKey(), description, imei, manufacturer, salesPrice, purchasePrice,
     moms: foretag && momsVal === 'ja', note: gaAnteckning(k) };
-  try{
+  let kanda = [];   // artiklar med samma IMEI som bekräftats vara sålda av oss tidigare
+  const skicka = async ()=>{
     let data = null;
     try{
       const res = await sheetsFetchWithTimeout(KASSA_API_URL, {
-        method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload)
+        method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({}, payload, kanda.length ? { knownArticles: kanda } : {}))
       }, GA_CREATE_TIMEOUT_MS);
       data = await res.json();
     }catch(err){
       // Inget läsbart svar (timeout eller Googles felsida) – artikeln kan ändå ha skapats. Kolla
       // med IMEI innan något görs om, annars kan samma telefon hamna två gånger i Fortnox.
       gaVisa('Fick inget tydligt svar – kontrollerar om artikeln ändå skapades…', true);
-      const hits = await gaFindImei(imei);
+      // Tidigare sålda artiklar med samma IMEI räknas inte som den nya.
+      const hits = (await gaFindImei(imei)).filter(a => !kanda.includes(String(a.articleNumber)));
       if(hits.length){
         gaVisaSkapad(hits[0], 'Svaret från Fortnox kom inte fram, men artikeln finns. Kontrollera pris ut, kalkylkostnad och försäljningskonto (' + (payload.moms ? '3021' : '3200') + ') i Fortnox.');
         const u = betalkort(hits[0].articleNumber);
@@ -5994,15 +6026,24 @@ document.getElementById('ga_spara').addEventListener('click', async ()=>{
       throw new Error('Ingen artikel med det här IMEI-numret hittades – försök igen. (' + fortnoxTimeoutMessage(err) + ')');
     }
     if(data && data.duplicate && data.duplicate.length){
-      const d = data.duplicate[0];
-      gaVisa('Telefonen finns redan i Fortnox som artikel <b>' + escapeHtml(d.articleNumber) + '</b>: ' + escapeHtml(d.description || '') + '. Ingen ny artikel skapades.', false);
-      return;
+      gaVisa('IMEI-numret finns redan i Fortnox.', false);
+      if(!(await gaFragaSald(data.duplicate))){
+        gaVisa('Ingen artikel skapades. Kontrollera IMEI-numret – det finns redan på artikel <b>' + data.duplicate.map(d => escapeHtml(d.articleNumber)).join(', ') + '</b>.', false);
+        document.getElementById('ga_imei').focus();
+        return;
+      }
+      kanda = data.duplicate.map(d => String(d.articleNumber));
+      gaVisa('Skapar artikeln i Fortnox… (kan ta upp till en minut)', true);
+      return skicka();
     }
     if(!data || data.ok === false) throw new Error((data && data.error) || 'Okänt fel från Fortnox-kopplingen.');
     gaVisaSkapad(data.article, data.warning);
     const u = betalkort(data.article.articleNumber);
     gaEfterSkapad();
     if(!foretag) await gaBetalkortEfterArtikel(u);
+  };
+  try{
+    await skicka();
   }catch(err){
     gaVisa('Kunde inte skapa artikeln: ' + escapeHtml(err.message), false);
   }finally{
