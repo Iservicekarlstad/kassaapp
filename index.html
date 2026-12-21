@@ -1062,7 +1062,31 @@
     #tab-artikel .ga-head{margin:4px 0 16px;}
     #tab-artikel .ga-head h2{margin:0 0 4px;font-size:22px;color:var(--navy);}
     #tab-artikel .ga-head p{margin:0;color:var(--muted);font-size:14px;}
-    #tab-artikel .ga-wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start;}
+    #tab-artikel .ga-wrap{display:grid;grid-template-columns:230px minmax(0,1fr) 300px;gap:18px;align-items:start;}
+    /* Tre spalter behöver mer bredd än övriga flikar på stora skärmar. */
+    @media (min-width: 1250px){ #tab-artikel{--bredd:min(1380px, calc(100vw - 64px));width:var(--bredd);margin-left:calc((100% - var(--bredd)) / 2);} }
+    #tab-artikel .ga-ik{position:sticky;top:16px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;box-shadow:0 2px 10px rgba(3,8,107,0.04);}
+    #tab-artikel .ga-ik > summary{font-size:15px;font-weight:600;color:var(--navy);cursor:pointer;}
+    #tab-artikel .ga-ik-falt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 8px;}
+    #tab-artikel .ga-ik-falt .field{margin:0;min-width:0;}
+    #tab-artikel .ga-ik-falt .field:first-child{grid-column:1 / -1;}
+    #tab-artikel .ga-ik-falt label{font-size:11px;}
+    #tab-artikel .ga-ik-falt select,#tab-artikel .ga-ik-falt input{padding:6px 8px;font-size:13px;}
+    #tab-artikel #gik_main_result .result-box{padding:8px 10px;font-size:15px !important;}
+    #tab-artikel #gik_main_result .kv{font-size:12px !important;gap:6px;}
+    #tab-artikel #gik_main_result .kv + .kv{font-size:15px !important;}
+    #tab-artikel #gik_main_result .kv > :last-child{white-space:nowrap;}
+    #tab-artikel #gik_anvand{width:100%;margin-top:10px;padding:9px 12px;font-size:13px;}
+    #tab-artikel #gik_anvand:disabled{opacity:.45;cursor:not-allowed;}
+    #tab-artikel .ga-ik-mer{margin-top:10px;font-size:12px;}
+    #tab-artikel .ga-ik-mer summary{cursor:pointer;color:var(--muted);}
+    /* Smalare fönster: kalkylen ligger överst i full bredd med fälten på rad. */
+    @media (max-width: 1100px){
+      #tab-artikel .ga-wrap{grid-template-columns:minmax(0,1fr) 300px;}
+      #tab-artikel .ga-ik{grid-column:1 / -1;position:static;}
+      #tab-artikel .ga-ik-falt{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));}
+      #tab-artikel .ga-ik-falt .field:first-child{grid-column:auto;}
+    }
     #tab-artikel .ga-step{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 20px 20px;margin-bottom:14px;box-shadow:0 2px 10px rgba(3,8,107,0.04);}
     #tab-artikel .ga-step h3{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:16px;font-weight:600;color:var(--navy);}
     #tab-artikel .ga-num{flex:0 0 26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;}
@@ -1088,7 +1112,8 @@
     #tab-artikel .ga-actions{display:flex;gap:8px;margin-top:16px;}
     #tab-artikel .ga-actions #ga_spara{flex:1 1 auto;padding:13px 16px;font-size:15px;}
     @media (max-width: 900px){
-      #tab-artikel .ga-wrap{grid-template-columns:1fr;}
+      #tab-artikel .ga-wrap{grid-template-columns:minmax(0,1fr);}
+      #tab-artikel .ga-ik-falt{grid-template-columns:1fr 1fr;}
       #tab-artikel .ga-summary{position:static;}
     }
   </style>
@@ -1099,7 +1124,22 @@
   </div>
 
   <div class="ga-wrap">
-    <div>
+    <details class="ga-ik" id="gik_panel" open>
+      <summary>Inköpskalkyl</summary>
+      <div class="ga-ik-falt">
+        <div class="field"><label>Modell</label><select id="gik_modell"></select></div>
+        <div class="field"><label>Minne</label><select id="gik_minne"></select></div>
+        <div class="field"><label>Skick</label><select id="gik_skick"><option>Nyskick</option><option>MBS</option><option>BS</option><option>OS</option></select></div>
+        <div class="field"><label>Displaybyte</label><select id="gik_displaybyte"><option value="0">Nej</option><option value="1">Ja</option></select></div>
+        <div class="field"><label>Baksida</label><select id="gik_baksida"></select></div>
+        <div class="field"><label>Övrigt (kr)</label><input type="text" id="gik_ovrigt" value="0" inputmode="decimal"></div>
+      </div>
+      <div id="gik_main_result"></div>
+      <button type="button" class="btn" id="gik_anvand" title="Fyller i modell, minne, skick och inköpspris">Använd i artikeln</button>
+      <details class="ga-ik-mer"><summary>Visa uträkning</summary><div id="gik_result" class="calc-details"></div></details>
+    </details>
+
+    <div class="ga-form">
       <div class="ga-step">
         <h3><span class="ga-num">1</span> Telefonen</h3>
         <div class="ga-grid">
@@ -2177,15 +2217,16 @@ function prisVarningHtml(saknas){
   if(!saknas.length) return '';
   return `<div class="result-box result-bad" style="margin-bottom:8px;font-size:13px;">⚠ Pris saknas för: ${saknas.map(escapeHtml).join(', ')}. Kalkylen är inte tillförlitlig – lägg in riktigt pris under Priser.</div>`;
 }
-function berakInkopskalkyl(){
-  const modell = document.getElementById('ik_modell').value;
-  const minne = document.getElementById('ik_minne').value;
-  const skick = document.getElementById('ik_skick').value;
-  const displaybyte = document.getElementById('ik_displaybyte').value === '1';
+// p = fältens prefix: 'ik' (fliken Kalkylator) eller 'gik' (den lilla kalkylen i Gör artikel).
+function berakInkopskalkyl(p = 'ik'){
+  const modell = document.getElementById(p + '_modell').value;
+  const minne = document.getElementById(p + '_minne').value;
+  const skick = document.getElementById(p + '_skick').value;
+  const displaybyte = document.getElementById(p + '_displaybyte').value === '1';
   // "Byte av baksida": 0 = Nej, 1 = Ja (vanlig baksida), 2 = Ja med Housing (dyrare, bara valbart
   // för iPhone 13 och nyare – se trBaksidaOptionsHtml/trIsHousingEligible).
-  const baksidaVal = document.getElementById('ik_baksida').value;
-  const ovrigt = parseAmount(document.getElementById('ik_ovrigt').value) || 0;
+  const baksidaVal = document.getElementById(p + '_baksida').value;
+  const ovrigt = parseAmount(document.getElementById(p + '_ovrigt').value) || 0;
 
   const B2 = PRISER.modellMinne[modell+'||'+minne] || 0;
   const B4 = conditionDeduction(B2, skick);
@@ -2209,14 +2250,16 @@ function berakInkopskalkyl(){
   if(baksidaVal === '2' && PRISER.baksidorHousing[modell] === PRIS_PLATSHALLARE) saknas.push('baksida med housing');
   if(skick !== 'Nyskick' && PRISER.batteri[modell] === PRIS_PLATSHALLARE) saknas.push('batteri');
 
-  const mainEl = document.getElementById('ik_main_result');
+  const mainEl = document.getElementById(p + '_main_result');
+  mainEl.dataset.pris = B9 > 0 && !saknas.length ? B9 : '';
+  if(p === 'gik') document.getElementById('gik_anvand').disabled = !mainEl.dataset.pris;
   mainEl.innerHTML = prisVarningHtml(saknas) + `
     <div class="kv" style="font-size:12.5px;"><span>Faktiska vinsten</span><span>${formatAmount(B10)}</span></div>
     <div class="kv" style="font-size:20px; border-bottom:none;"><span><b>Inköpspris</b></span><b>${formatAmount(B9)}</b></div>
     <div class="result-box ${B11==='KÖP' ? 'result-good':'result-bad'}" style="margin-top:6px;font-size:18px;text-align:center;">${B11}</div>
   `;
 
-  const el = document.getElementById('ik_result');
+  const el = document.getElementById(p + '_result');
   el.innerHTML = `
     <div class="kv"><span>Baspris (modell + minne)</span><b>${formatAmount(B2)}</b></div>
     <div class="kv"><span>Avdrag för skick (${skick})</span><b>-${formatAmount(B4)}</b></div>
@@ -2266,17 +2309,33 @@ function ikPopulateSelects(){
   prFillModellMinne('ik_modell', 'ik_minne');
   prFillModellMinne('vs_modell', 'vs_minne');
   trRefreshBaksidaSelect('ik_baksida', document.getElementById('ik_modell').value);
+  prFillModellMinne('gik_modell', 'gik_minne');
+  trRefreshBaksidaSelect('gik_baksida', document.getElementById('gik_modell').value);
 }
 // Registreras före beräkningslyssnarna nedan, så minneslistan hinner bytas innan kalkylen räknar.
 document.getElementById('vs_modell').addEventListener('change', ()=>prFillMinne('vs_modell', 'vs_minne'));
-document.getElementById('ik_modell').addEventListener('change', ()=>{
-  prFillMinne('ik_modell', 'ik_minne');
-  trRefreshBaksidaSelect('ik_baksida', document.getElementById('ik_modell').value);
-  berakInkopskalkyl();
+// Inköpskalkylen finns på två ställen med samma uträkning men egna fält: 'ik' (Kalkylator) och 'gik'
+// (Gör artikel). De påverkar inte varandra – artikelns inköp hämtas bara från 'gik'.
+['ik','gik'].forEach(p=>{
+  const andrad = ()=>{ berakInkopskalkyl(p); if(p === 'gik') gaRecalc(); };
+  document.getElementById(p + '_modell').addEventListener('change', ()=>{
+    prFillMinne(p + '_modell', p + '_minne');
+    trRefreshBaksidaSelect(p + '_baksida', document.getElementById(p + '_modell').value);
+    andrad();
+  });
+  ['minne','skick','displaybyte','baksida'].forEach(id => document.getElementById(p + '_' + id).addEventListener('change', andrad));
+  document.getElementById(p + '_ovrigt').addEventListener('input', andrad);
 });
-['ik_minne','ik_skick','ik_displaybyte','ik_baksida','ik_ovrigt'].forEach(id=>{
-  document.getElementById(id).addEventListener('input', berakInkopskalkyl);
-  document.getElementById(id).addEventListener('change', berakInkopskalkyl);
+// Flyttar telefonen och inköpspriset från kalkylen till artikelformuläret.
+document.getElementById('gik_anvand').addEventListener('click', ()=>{
+  const pris = Number(document.getElementById('gik_main_result').dataset.pris);
+  if(!pris) return;
+  document.getElementById('ga_modell').value = document.getElementById('gik_modell').value;
+  gaModelChanged();
+  document.getElementById('ga_minne').value = document.getElementById('gik_minne').value;
+  document.getElementById('ga_skick').value = document.getElementById('gik_skick').value;
+  document.getElementById('ga_inkop').value = formatAmount(pris, false);
+  gaRecalc();
 });
 
 /* =========================================================================
@@ -2593,6 +2652,7 @@ function renderAllPriceUI(){
   prRenderUndo();
   ikPopulateSelects();
   berakInkopskalkyl();
+  berakInkopskalkyl('gik');
   berakVadViSaljerFor();
 }
 document.getElementById('pr_addmodel').addEventListener('click', ()=>{
@@ -2641,7 +2701,7 @@ const LS_SHEETS_URL = 'kassaapp_sheets_url_v1';
 const SHEETS_KASSA_COLS = 10; // datum, oppning, innan, fattIn, utgift, efter, stangning, varde, diff, kommentar
 
 // Versionsstämpel – visas i Google Sheets-panelen så man kan se om en dator kör en gammal kopia av appen.
-const KASSAAPP_VERSION = '2026-12-21b';
+const KASSAAPP_VERSION = '2026-12-21c';
 // Rättar vanliga fel i inklistrade adresser. Viktigast: är man inloggad på flera Google-konton kopierar
 // webbläsaren adressen som ".../macros/u/1/s/.../exec" – den kräver inloggning, och då blockerar
 // webbläsaren svaret ("Failed to fetch"). Tar även bort mellanslag/radbrytningar och "?..."-parametrar,
@@ -5893,13 +5953,12 @@ function gaRecalc(){
     kallaEl.textContent = pris > 0 ? '(från "Vad vi säljer för")' : '(inget pris i prislistan – fyll i)';
   }
 
-  // Står inköpskalkylen på samma telefon kan dess inköpspris hämtas med ett tryck.
+  // Står kalkylen till vänster (inte den under Kalkylator) på samma telefon kan dess pris hämtas med ett tryck.
   const tips = document.getElementById('ga_inkop_tips');
-  const ikSamma = document.getElementById('ik_modell').value === modell && document.getElementById('ik_minne').value === minne && document.getElementById('ik_skick').value === skick;
-  const ikText = (document.querySelector('#ik_main_result') || {}).textContent || '';
-  const m = ikSamma && ikText.match(/Inköpspris\s*([\d\s .,]+)\s*kr/);
-  tips.classList.toggle('hidden', !m);
-  if(m){ tips.textContent = 'Använd inköpskalkylen: ' + m[1].trim() + ' kr'; tips.dataset.belopp = m[1].trim(); }
+  const gikPris = document.getElementById('gik_modell').value === modell && document.getElementById('gik_minne').value === minne
+    && document.getElementById('gik_skick').value === skick ? document.getElementById('gik_main_result').dataset.pris : '';
+  tips.classList.toggle('hidden', !gikPris);
+  if(gikPris){ tips.dataset.belopp = formatAmount(Number(gikPris), false); tips.textContent = 'Använd inköpskalkylen: ' + tips.dataset.belopp + ' kr'; }
 
   const k = gaKalkyl();
   document.getElementById('ga_kalkyl_result').innerHTML = prisVarningHtml(k.saknas)
@@ -6219,6 +6278,7 @@ krClearForm();
 krRenderTable();
 ikPopulateSelects();
 berakInkopskalkyl();
+berakInkopskalkyl('gik');
 berakVadViSaljerFor();
 berakPrissattning();
 prRenderMainTable();
@@ -6233,6 +6293,8 @@ renderOffert();
 sheetsInit();
 fortnoxKeyInit();
 gaPopulate();
+// På telefon är kalkylen ihopfälld från början så att formuläret syns direkt.
+if(window.innerWidth <= 900) document.getElementById('gik_panel').open = false;
 
 // KassaApp flyttade från Netlify till GitHub Pages i november 2026. På den gamla adressen visas en länk.
 if(/\.netlify\.app$/.test(location.hostname)){
