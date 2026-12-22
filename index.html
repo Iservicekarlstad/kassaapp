@@ -1633,7 +1633,7 @@ let REP_PRISER = loadRepPriser();
 const SEED_MODELLER = ["iPhone 17e", "iPhone SE 2020", "iPhone 12", "iPhone 12 mini", "iPhone 12 Pro", "iPhone 12 Pro Max", "iPhone 13", "iPhone 13 mini", "iPhone 13 Pro", "iPhone 13 Pro Max", "iPhone 14", "iPhone 14 Plus", "iPhone 14 Pro", "iPhone 14 Pro Max", "iPhone 15", "iPhone 15 Plus", "iPhone 15 Pro", "iPhone 15 Pro Max", "iPhone 16", "iPhone 16 Plus", "iPhone 16 Pro", "iPhone 16 Pro Max", "iPhone SE 2022", "iPhone 16e", "iPhone 17", "iPhone 17 Air", "iPhone 17 Pro", "iPhone 17 Pro Max"];
 
 const SEED_BATTERI = {
-  "iPhone 17e":9999,  "iPhone SE 2020":66,"iPhone 12":90,"iPhone 12 mini":89,"iPhone 12 Pro":90,
+  "iPhone 17e":null,  "iPhone SE 2020":66,"iPhone 12":90,"iPhone 12 mini":89,"iPhone 12 Pro":90,
   "iPhone 12 Pro Max":120,"iPhone 13":91,"iPhone 13 mini":88,"iPhone 13 Pro":117,"iPhone 13 Pro Max":133,
   "iPhone 14":107,"iPhone 14 Plus":114,"iPhone 14 Pro":114,"iPhone 14 Pro Max":126,"iPhone 15":104,
   "iPhone 15 Plus":110,"iPhone 15 Pro":120,"iPhone 15 Pro Max":128,"iPhone 16":96,"iPhone 16 Plus":98,
@@ -1642,7 +1642,7 @@ const SEED_BATTERI = {
 };
 
 const SEED_DISPLAYER = {
-  "iPhone 17e":9999,  "iPhone SE 2020":185,"iPhone 12":520,"iPhone 12 mini":640,"iPhone 12 Pro":520,
+  "iPhone 17e":null,  "iPhone SE 2020":185,"iPhone 12":520,"iPhone 12 mini":640,"iPhone 12 Pro":520,
   "iPhone 12 Pro Max":1359,"iPhone 13":729,"iPhone 13 mini":1193,"iPhone 13 Pro":1194,
   "iPhone 13 Pro Max":1479,"iPhone 14":769,"iPhone 14 Plus":1364,"iPhone 14 Pro":1534,
   "iPhone 14 Pro Max":2071,"iPhone 15":1257,"iPhone 15 Plus":1194,"iPhone 15 Pro":2252,
@@ -1652,7 +1652,7 @@ const SEED_DISPLAYER = {
 };
 
 const SEED_BAKSIDOR = {
-  "iPhone 17e":9999,  "iPhone SE 2020":355,"iPhone 12":851,"iPhone 12 mini":830,"iPhone 12 Pro":851,
+  "iPhone 17e":null,  "iPhone SE 2020":355,"iPhone 12":851,"iPhone 12 mini":830,"iPhone 12 Pro":851,
   "iPhone 12 Pro Max":776,"iPhone 13":668,"iPhone 13 mini":744,"iPhone 13 Pro":851,"iPhone 13 Pro Max":851,
   "iPhone 14":355,"iPhone 14 Plus":399,"iPhone 14 Pro":916,"iPhone 14 Pro Max":1067,"iPhone 15":474,
   "iPhone 15 Plus":571,"iPhone 15 Pro":851,"iPhone 15 Pro Max":1067,"iPhone 16":485,"iPhone 16 Plus":701,
@@ -1680,7 +1680,7 @@ function trIsHousingEligible(modell){
 
 // modellMedMinne: nycklar "Modell||Minne" (ALLA varianter fran PRISER-fliken, 96 st)
 const SEED_MODELL_MINNE = {
-    "iPhone 17e||256GB":7499,"iPhone 17e||512GB":9999,      "iPhone SE 2020||64GB":2199,"iPhone 12||64GB":2899,"iPhone 12||128GB":3099,"iPhone 12||256GB":3799,
+    "iPhone 17e||256GB":7499,"iPhone 17e||512GB":null,      "iPhone SE 2020||64GB":2199,"iPhone 12||64GB":2899,"iPhone 12||128GB":3099,"iPhone 12||256GB":3799,
   "iPhone 12 mini||64GB":2799,"iPhone 12 mini||128GB":3099,"iPhone 12 mini||256GB":3699,
   "iPhone 12 Pro||128GB":3299,"iPhone 12 Pro||256GB":3999,"iPhone 12 Pro||512GB":4599,
   "iPhone 12 Pro Max||128GB":4199,"iPhone 12 Pro Max||512GB":4999,"iPhone 13||128GB":3999,
@@ -1695,10 +1695,10 @@ const SEED_MODELL_MINNE = {
   "iPhone 14 Pro Max||1TB":9399,"iPhone 15||128GB":6199,"iPhone 15||256GB":7399,"iPhone 15||512GB":8499,
   "iPhone 15 Plus||128GB":6999,"iPhone 15 Plus||256GB":7799,"iPhone 15 Plus||512GB":8999,
   "iPhone 15 Pro||128GB":7599,"iPhone 15 Pro||256GB":8499,"iPhone 15 Pro||512GB":9499,
-  "iPhone 15 Pro||1TB":10499,"iPhone 15 Pro Max||256GB":8999,"iPhone 15 Pro Max||512GB":9999,
+  "iPhone 15 Pro||1TB":10499,"iPhone 15 Pro Max||256GB":8999,"iPhone 15 Pro Max||512GB":null,
   "iPhone 15 Pro Max||1TB":10999,"iPhone 16||128GB":7499,"iPhone 16||256GB":9499,"iPhone 16||512GB":10999,
-  "iPhone 16 Plus||128GB":8999,"iPhone 16 Plus||256GB":9999,"iPhone 16 Plus||512GB":10999,
-  "iPhone 16 Pro||128GB":9999,"iPhone 16 Pro||256GB":10999,"iPhone 16 Pro||512GB":11999,
+  "iPhone 16 Plus||128GB":8999,"iPhone 16 Plus||256GB":null,"iPhone 16 Plus||512GB":10999,
+  "iPhone 16 Pro||128GB":null,"iPhone 16 Pro||256GB":10999,"iPhone 16 Pro||512GB":11999,
   "iPhone 16 Pro||1TB":12999,"iPhone 16 Pro Max||256GB":10599,"iPhone 16 Pro Max||512GB":11999,
   "iPhone 16 Pro Max||1TB":13499,"iPhone SE 2022||64GB":2999,"iPhone 16e||128GB":5999,
   "iPhone 16e||256GB":7499,"iPhone 17||256GB":9799,"iPhone 17||512GB":11990,"iPhone 17 Air||256GB":8499,
@@ -2210,12 +2210,16 @@ function conditionDeduction(basPris, skick){
     : {Nyskick:0, MBS:200, BS:400, OS:600};
   return tabell[skick] || 0;
 }
-// 9999 kr används i prislistan som platshållare för delar som ännu inte har ett riktigt pris
+// Ett pris som inte är satt ("Pris ej tillgängligt just nu") är tomt (null). Förr användes 9999 kr som
+// platshållare – prNormalize() gör om dem till tomma EN gång (flaggan tomPlatshallare), så att ett riktigt
+// pris på 9 999 kr därefter fungerar som vilket pris som helst.
 // (t.ex. nysläppta modeller). Sådana värden får aldrig tyst räknas in som ett riktigt pris.
 const PRIS_PLATSHALLARE = 9999;
+const PRIS_EJ_TILLGANGLIGT = 'Pris ej tillgängligt just nu';
+function prisSaknas(v){ const n = Number(v); return v === null || v === undefined || v === '' || !(n > 0) || (n === PRIS_PLATSHALLARE && !(PRISER && PRISER.tomPlatshallare)); }
 function prisVarningHtml(saknas){
   if(!saknas.length) return '';
-  return `<div class="result-box result-bad" style="margin-bottom:8px;font-size:13px;">⚠ Pris saknas för: ${saknas.map(escapeHtml).join(', ')}. Kalkylen är inte tillförlitlig – lägg in riktigt pris under Priser.</div>`;
+  return `<div class="result-box result-bad" style="margin-bottom:8px;font-size:13px;">⚠ ${PRIS_EJ_TILLGANGLIGT}: ${saknas.map(escapeHtml).join(', ')}. Kalkylen är inte tillförlitlig – lägg in priset under Priser.</div>`;
 }
 // p = fältens prefix: 'ik' (fliken Kalkylator) eller 'gik' (den lilla kalkylen i Gör artikel).
 function berakInkopskalkyl(p = 'ik'){
@@ -2244,15 +2248,25 @@ function berakInkopskalkyl(p = 'ik'){
   const B11 = B9>0 ? 'KÖP' : 'KÖP EJ';
 
   const saknas = [];
-  if(!B2) saknas.push('inköpspris för ' + modell + ' ' + minne);
-  if(displaybyte && PRISER.displayer[modell] === PRIS_PLATSHALLARE) saknas.push('display');
-  if(baksidaVal === '1' && PRISER.baksidor[modell] === PRIS_PLATSHALLARE) saknas.push('baksida');
-  if(baksidaVal === '2' && PRISER.baksidorHousing[modell] === PRIS_PLATSHALLARE) saknas.push('baksida med housing');
-  if(skick !== 'Nyskick' && PRISER.batteri[modell] === PRIS_PLATSHALLARE) saknas.push('batteri');
+  // 9 999 kr = platshållare ("Ej satt" under Priser) – räknas som att baspriset saknas.
+  const utanBaspris = prisSaknas(B2);
+  if(utanBaspris) saknas.push('baspris för ' + modell + ' ' + minne);
+  if(displaybyte && prisSaknas(PRISER.displayer[modell])) saknas.push('display');
+  if(baksidaVal === '1' && prisSaknas(PRISER.baksidor[modell])) saknas.push('baksida');
+  if(baksidaVal === '2' && prisSaknas(PRISER.baksidorHousing[modell])) saknas.push('baksida med housing');
+  if(skick !== 'Nyskick' && prisSaknas(PRISER.batteri[modell])) saknas.push('batteri');
 
   const mainEl = document.getElementById(p + '_main_result');
   mainEl.dataset.pris = B9 > 0 && !saknas.length ? B9 : '';
   if(p === 'gik') document.getElementById('gik_anvand').disabled = !mainEl.dataset.pris;
+  if(utanBaspris){
+    mainEl.innerHTML = '<div class="result-box result-bad" style="margin-top:6px;font-size:16px;text-align:center;">' + PRIS_EJ_TILLGANGLIGT + '</div>'
+      + '<div class="small" style="margin-top:6px;color:var(--muted);">Baspriset för ' + escapeHtml(modell + ' ' + minne) + ' är inte ifyllt – lägg in det under Priser.</div>';
+    mainEl.dataset.pris = '';
+    if(p === 'gik') document.getElementById('gik_anvand').disabled = true;
+    document.getElementById(p + '_result').innerHTML = '';
+    return;
+  }
   mainEl.innerHTML = prisVarningHtml(saknas) + `
     <div class="kv" style="font-size:12.5px;"><span>Faktiska vinsten</span><span>${formatAmount(B10)}</span></div>
     <div class="kv" style="font-size:20px; border-bottom:none;"><span><b>Inköpspris</b></span><b>${formatAmount(B9)}</b></div>
@@ -2351,6 +2365,12 @@ function berakVadViSaljerFor(){
   const forsaljningspris = basPris - avdrag;
 
   const mainEl = document.getElementById('vs_main_result');
+  if(prisSaknas(basPris)){
+    mainEl.innerHTML = '<div class="result-box result-bad" style="font-size:18px;text-align:center;">' + PRIS_EJ_TILLGANGLIGT + '</div>'
+      + '<div class="small" style="margin-top:6px;color:var(--muted);">Baspriset för ' + escapeHtml(modell + ' ' + minne) + ' är inte ifyllt – lägg in det under Priser.</div>';
+    document.getElementById('vs_result').innerHTML = '';
+    return;
+  }
   mainEl.innerHTML = `
     <div class="result-box result-good" style="font-size:20px;text-align:center;">${formatAmount(forsaljningspris)}</div>
   `;
@@ -2398,11 +2418,11 @@ function berakPrissattning(){
 let prEditKey = null;   // 'm:<modell>' eller 'k:<modell||minne>' för raden som redigeras
 function prCell(v){
   const n = Number(v) || 0;
-  if(n === PRIS_PLATSHALLARE) return '<span class="pr-saknas" title="Priset är inte satt ännu">Ej satt</span>';
+  if(prisSaknas(v)) return '<span class="pr-saknas" title="' + PRIS_EJ_TILLGANGLIGT + ' – tryck Ändra och fyll i">Ej tillgängligt</span>';
   return escapeHtml(formatAmount(n, false));
 }
 function prInput(field, v){
-  return `<input type="text" class="price-edit-row" inputmode="decimal" data-field="${field}" value="${escapeHtml(v ?? 0)}">`;
+  return `<input type="text" class="price-edit-row" inputmode="decimal" data-field="${field}" value="${prisSaknas(v) ? '' : escapeHtml(v)}" placeholder="Ej tillgängligt">`;
 }
 function prRowButtons(editing, id, removeAttr){
   return editing
@@ -2424,8 +2444,10 @@ function prStopEdit(){
 function prReadRow(tr){
   const out = {};
   for(const inp of tr.querySelectorAll('input[data-field]')){
+    // Tomt fält = priset finns inte ("Pris ej tillgängligt just nu").
+    if(!inp.value.trim()){ out[inp.dataset.field] = null; continue; }
     const v = parseAmount(inp.value);
-    if(v === null || v < 0){ alert('"' + inp.value + '" är inget giltigt pris.'); inp.focus(); return null; }
+    if(v === null || v <= 0){ alert('"' + inp.value + '" är inget giltigt pris. Lämna rutan tom om priset inte finns.'); inp.focus(); return null; }
     out[inp.dataset.field] = v;
   }
   return out;
@@ -2483,7 +2505,7 @@ function prRenderUndo(){
   info.textContent = sista ? 'Senast: ' + sista.beskrivning : '';
 }
 const prHela = v => Math.round(Number(v)||0).toLocaleString('sv-SE');
-const prKr = v => (Number(v) === PRIS_PLATSHALLARE ? 'ej satt' : prHela(v) + ' kr');
+const prKr = v => (prisSaknas(v) ? 'ej tillgängligt' : prHela(v) + ' kr');
 
 // Refurbed-priser (Nyskick, NYTT batteri, billigaste färgen) – läses av servern varje natt kl. 23:59.
 const LS_REFURBED = 'kassaapp_refurbed_v1';
@@ -2643,6 +2665,14 @@ function prNormalize(P){
     if(t !== k){ if(!(t in P.modellMinne)) P.modellMinne[t] = P.modellMinne[k]; delete P.modellMinne[k]; }
   });
   if(Array.isArray(P.minneOptioner)) P.minneOptioner = [...new Set(P.minneOptioner.map(prNormMinne).filter(Boolean))];
+  // Engångsomvandling: gamla platshållare (9999) blir tomma. Flaggan följer med prislistan till alla
+  // enheter och servern, så ett riktigt pris på 9 999 kr som läggs in senare lämnas orört.
+  if(!P.tomPlatshallare){
+    ['modellMinne','batteri','displayer','baksidor','baksidorHousing'].forEach(f=>{
+      Object.keys(P[f] || {}).forEach(k=>{ if(Number(P[f][k]) === 9999) P[f][k] = null; });   // 9999 skrivs ut här: körs vid start, före PRIS_PLATSHALLARE
+    });
+    P.tomPlatshallare = true;
+  }
   return JSON.stringify(P) !== before;
 }
 function renderAllPriceUI(){
@@ -2660,10 +2690,8 @@ document.getElementById('pr_addmodel').addEventListener('click', ()=>{
   if(!namn) return;
   prAndring('lade till modellen ' + namn, ()=>{
     if(!PRISER.modeller.includes(namn)) PRISER.modeller.push(namn);
-    PRISER.batteri[namn] = PRISER.batteri[namn]||0;
-    PRISER.displayer[namn] = PRISER.displayer[namn]||0;
-    PRISER.baksidor[namn] = PRISER.baksidor[namn]||0;
-    PRISER.baksidorHousing[namn] = PRISER.baksidorHousing[namn]||0;
+    // Nya modeller får tomma priser ("Ej tillgängligt") tills de fylls i.
+    ['batteri','displayer','baksidor','baksidorHousing'].forEach(f=>{ if(!(PRISER[f][namn] > 0)) PRISER[f][namn] = null; });
   });
   renderAllPriceUI();
 });
@@ -2701,7 +2729,7 @@ const LS_SHEETS_URL = 'kassaapp_sheets_url_v1';
 const SHEETS_KASSA_COLS = 10; // datum, oppning, innan, fattIn, utgift, efter, stangning, varde, diff, kommentar
 
 // Versionsstämpel – visas i Google Sheets-panelen så man kan se om en dator kör en gammal kopia av appen.
-const KASSAAPP_VERSION = '2026-12-21c';
+const KASSAAPP_VERSION = '2026-12-22b';
 // Rättar vanliga fel i inklistrade adresser. Viktigast: är man inloggad på flera Google-konton kopierar
 // webbläsaren adressen som ".../macros/u/1/s/.../exec" – den kräver inloggning, och då blockerar
 // webbläsaren svaret ("Failed to fetch"). Tar även bort mellanslag/radbrytningar och "?..."-parametrar,
@@ -5884,10 +5912,10 @@ function gaKalkyl(){
   const pBatteri = batteri ? (PRISER.batteri[modell] || 0) : 0;
   const pBaksida = baksida === '2' ? (PRISER.baksidorHousing[modell] || 0) : (baksida === '1' ? (PRISER.baksidor[modell] || 0) : 0);
   const delar = [], saknas = [];
-  if(display){ delar.push('Display'); if(PRISER.displayer[modell] === PRIS_PLATSHALLARE) saknas.push('display'); }
-  if(batteri){ delar.push('Batteri'); if(PRISER.batteri[modell] === PRIS_PLATSHALLARE) saknas.push('batteri'); }
-  if(baksida === '1'){ delar.push('Baksida'); if(PRISER.baksidor[modell] === PRIS_PLATSHALLARE) saknas.push('baksida'); }
-  if(baksida === '2'){ delar.push('Baksida med housing'); if(PRISER.baksidorHousing[modell] === PRIS_PLATSHALLARE) saknas.push('baksida med housing'); }
+  if(display){ delar.push('Display'); if(prisSaknas(PRISER.displayer[modell])) saknas.push('display'); }
+  if(batteri){ delar.push('Batteri'); if(prisSaknas(PRISER.batteri[modell])) saknas.push('batteri'); }
+  if(baksida === '1'){ delar.push('Baksida'); if(prisSaknas(PRISER.baksidor[modell])) saknas.push('baksida'); }
+  if(baksida === '2'){ delar.push('Baksida med housing'); if(prisSaknas(PRISER.baksidorHousing[modell])) saknas.push('baksida med housing'); }
   if(ovrigt > 0) delar.push('Övrigt material');
   return { inkop, arbete, pDisplay, pBatteri, pBaksida, ovrigt, delar, saknas,
     kalkyl: inkop + arbete + pDisplay + pBatteri + pBaksida + ovrigt,
@@ -5948,9 +5976,9 @@ function gaRecalc(){
   const bas = PRISER.modellMinne[modell + '||' + minne] || 0;
   const kallaEl = document.getElementById('ga_pris_kalla');
   if(gaPrisAuto){
-    const pris = bas > 0 && bas !== PRIS_PLATSHALLARE ? bas - conditionDeduction(bas, skick) : 0;
+    const pris = !prisSaknas(bas) ? bas - conditionDeduction(bas, skick) : 0;
     document.getElementById('ga_pris').value = pris > 0 ? formatAmount(pris, false) : '';
-    kallaEl.textContent = pris > 0 ? '(från "Vad vi säljer för")' : '(inget pris i prislistan – fyll i)';
+    kallaEl.textContent = pris > 0 ? '(från "Vad vi säljer för")' : '(' + PRIS_EJ_TILLGANGLIGT.toLowerCase() + ' – fyll i)';
   }
 
   // Står kalkylen till vänster (inte den under Kalkylator) på samma telefon kan dess pris hämtas med ett tryck.
