@@ -2529,12 +2529,16 @@ function prRefurbedInfo(){
   if(!REFURBED || !REFURBED.at){ el.textContent = REFURBED && REFURBED.pagar ? 'Refurbed-priserna läses av just nu – första gången tar det en stund.' : 'Inga Refurbed-priser hämtade ännu.'; return; }
   const d = new Date(REFURBED.at);
   el.textContent = 'Refurbed-priser (Nyskick, nytt batteri, billigaste färgen) lästa ' + d.toLocaleString('sv-SE', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) +
-    (REFURBED.pagar ? ' – uppdateras just nu' : '') + '.';
+    (REFURBED.pagar ? ' – uppdateras just nu' : '') + '. Hämtas varannan natt; "(från …)" = Refurbed hade inte modellen senast, så det senast hämtade priset visas.';
 }
 function prRefurbedCell(key){
   const r = REFURBED && REFURBED.priser && REFURBED.priser[key];
   if(!r) return '<span class="small" style="color:var(--muted);">–</span>';
-  const lank = `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener" title="${escapeHtml(r.farg || '')} – öppna hos Refurbed">${escapeHtml(prHela(r.pris))} kr</a>`;
+  // Priset kan vara från en tidigare körning (Refurbed hade det inte senast) – visa då vilket datum.
+  const gammalt = r.hamtad && REFURBED.start && r.hamtad.slice(0, 10) !== REFURBED.start.slice(0, 10);
+  const datum = gammalt ? new Date(r.hamtad).toLocaleDateString('sv-SE', {day:'numeric', month:'short'}) : '';
+  const lank = `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener" title="${escapeHtml(r.farg || '')} – öppna hos Refurbed">${escapeHtml(prHela(r.pris))} kr</a>`
+    + (gammalt ? ` <span class="small" style="color:var(--muted);" title="Fanns inte hos Refurbed vid senaste hämtningen – senast sett ${escapeHtml(datum)}">(från ${escapeHtml(datum)})</span>` : '');
   if(prRefurbedVal === key){
     return `<div class="pr-rf-val">${lank}<br>
       <button class="btn" data-rf-anvand="${escapeHtml(key)}" data-rf-pris="${r.pris}">Använd ${escapeHtml(prHela(r.pris))} kr</button>
@@ -2729,7 +2733,7 @@ const LS_SHEETS_URL = 'kassaapp_sheets_url_v1';
 const SHEETS_KASSA_COLS = 10; // datum, oppning, innan, fattIn, utgift, efter, stangning, varde, diff, kommentar
 
 // Versionsstämpel – visas i Google Sheets-panelen så man kan se om en dator kör en gammal kopia av appen.
-const KASSAAPP_VERSION = '2026-12-22c';
+const KASSAAPP_VERSION = '2026-12-22d';
 // Rättar vanliga fel i inklistrade adresser. Viktigast: är man inloggad på flera Google-konton kopierar
 // webbläsaren adressen som ".../macros/u/1/s/.../exec" – den kräver inloggning, och då blockerar
 // webbläsaren svaret ("Failed to fetch"). Tar även bort mellanslag/radbrytningar och "?..."-parametrar,
