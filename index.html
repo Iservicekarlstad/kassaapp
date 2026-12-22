@@ -2418,11 +2418,11 @@ function berakPrissattning(){
 let prEditKey = null;   // 'm:<modell>' eller 'k:<modell||minne>' för raden som redigeras
 function prCell(v){
   const n = Number(v) || 0;
-  if(prisSaknas(v)) return '<span class="pr-saknas" title="' + PRIS_EJ_TILLGANGLIGT + ' – tryck Ändra och fyll i">Ej tillgängligt</span>';
+  if(prisSaknas(v)) return '<span class="pr-saknas" title="Inget pris inlagt – tryck Ändra och fyll i">Ej inlagt</span>';
   return escapeHtml(formatAmount(n, false));
 }
 function prInput(field, v){
-  return `<input type="text" class="price-edit-row" inputmode="decimal" data-field="${field}" value="${prisSaknas(v) ? '' : escapeHtml(v)}" placeholder="Ej tillgängligt">`;
+  return `<input type="text" class="price-edit-row" inputmode="decimal" data-field="${field}" value="${prisSaknas(v) ? '' : escapeHtml(v)}" placeholder="Ej inlagt">`;
 }
 function prRowButtons(editing, id, removeAttr){
   return editing
@@ -2505,7 +2505,7 @@ function prRenderUndo(){
   info.textContent = sista ? 'Senast: ' + sista.beskrivning : '';
 }
 const prHela = v => Math.round(Number(v)||0).toLocaleString('sv-SE');
-const prKr = v => (prisSaknas(v) ? 'ej tillgängligt' : prHela(v) + ' kr');
+const prKr = v => (prisSaknas(v) ? 'ej inlagt' : prHela(v) + ' kr');
 
 // Refurbed-priser (Nyskick, NYTT batteri, billigaste färgen) – läses av servern varje natt kl. 23:59.
 const LS_REFURBED = 'kassaapp_refurbed_v1';
@@ -2690,7 +2690,7 @@ document.getElementById('pr_addmodel').addEventListener('click', ()=>{
   if(!namn) return;
   prAndring('lade till modellen ' + namn, ()=>{
     if(!PRISER.modeller.includes(namn)) PRISER.modeller.push(namn);
-    // Nya modeller får tomma priser ("Ej tillgängligt") tills de fylls i.
+    // Nya modeller får tomma priser ("Ej inlagt") tills de fylls i.
     ['batteri','displayer','baksidor','baksidorHousing'].forEach(f=>{ if(!(PRISER[f][namn] > 0)) PRISER[f][namn] = null; });
   });
   renderAllPriceUI();
@@ -2729,7 +2729,7 @@ const LS_SHEETS_URL = 'kassaapp_sheets_url_v1';
 const SHEETS_KASSA_COLS = 10; // datum, oppning, innan, fattIn, utgift, efter, stangning, varde, diff, kommentar
 
 // Versionsstämpel – visas i Google Sheets-panelen så man kan se om en dator kör en gammal kopia av appen.
-const KASSAAPP_VERSION = '2026-12-22b';
+const KASSAAPP_VERSION = '2026-12-22c';
 // Rättar vanliga fel i inklistrade adresser. Viktigast: är man inloggad på flera Google-konton kopierar
 // webbläsaren adressen som ".../macros/u/1/s/.../exec" – den kräver inloggning, och då blockerar
 // webbläsaren svaret ("Failed to fetch"). Tar även bort mellanslag/radbrytningar och "?..."-parametrar,
