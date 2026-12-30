@@ -2774,7 +2774,7 @@ const LS_SHEETS_URL = 'kassaapp_sheets_url_v1';
 const SHEETS_KASSA_COLS = 10; // datum, oppning, innan, fattIn, utgift, efter, stangning, varde, diff, kommentar
 
 // Versionsstämpel – visas i Google Sheets-panelen så man kan se om en dator kör en gammal kopia av appen.
-const KASSAAPP_VERSION = '2026-12-29a';
+const KASSAAPP_VERSION = '2026-12-30a';
 // Rättar vanliga fel i inklistrade adresser. Viktigast: är man inloggad på flera Google-konton kopierar
 // webbläsaren adressen som ".../macros/u/1/s/.../exec" – den kräver inloggning, och då blockerar
 // webbläsaren svaret ("Failed to fetch"). Tar även bort mellanslag/radbrytningar och "?..."-parametrar,
@@ -6401,7 +6401,9 @@ function ioRita(){
         + (lista.length ? '<ul class="io-lista">' + lista.map(d => '<li><label><input type="checkbox" data-io-del="' + escapeHtml(d) + '"> ' + escapeHtml(d) + '</label></li>').join('') + '</ul>'
                         : '<div class="small" style="margin:12px 0;color:var(--muted);">Inga delar angavs i Gör artikel – skriv vad som gjorts under Ändringar.</div>')
         + '<div class="io-rad"><div class="field"><label>Gjort av</label><select data-io-rep>' + '<option value="">Välj…</option>' + PERSONAL.map(n => '<option>' + escapeHtml(n) + '</option>').join('') + '</select></div>'
-        + '<div class="field"><label>Ändringar / annat som gjorts <span class="small">– valfritt</span></label><textarea data-io-andr placeholder="T.ex. bytte även laddport"></textarea></div></div>'
+        + '<div class="field"><label>Ändringar / annat som gjorts <span class="small">– valfritt</span></label><textarea data-io-andr placeholder="T.ex. bytte även laddport"></textarea></div>'
+        + '<div class="field"><label>Övrig kostnad (kr) <span class="small">– utöver kalkylen, t.ex. en laddport</span></label><input type="text" inputmode="numeric" data-io-ovrig placeholder="0" data-kalkyl="' + escapeHtml(String(Number(a.purchasePrice) || 0)) + '">'
+        + '<div class="small" data-io-ovrig-sum style="margin-top:4px;color:var(--muted);">Inköp i Fortnox: ' + escapeHtml((prHela(Number(a.purchasePrice) || 0) + ' kr')) + '</div></div></div>'
         + '<button type="button" class="btn io-klar" data-io-klar="' + escapeHtml(nr) + '">KLAR – lägg i lager</button>'
         + '<div data-io-res></div></div>' : '')
       + '</div>';
@@ -6419,11 +6421,13 @@ document.getElementById('io_lista').addEventListener('click', async e=>{
   const utfort = delar.filter(d => d.checked).map(d => d.dataset.ioDel);
   const kvar = delar.filter(d => !d.checked).map(d => d.dataset.ioDel);
   if(kvar.length && !confirm('Inte avbockat: ' + kvar.join(', ') + '. Markera som klar ändå?')) return;
+  const ovrigFalt = kort.querySelector('[data-io-ovrig]'), ovrigKostnad = Math.round(parseAmount(ovrigFalt.value) || 0);
+  if(ovrigFalt.value.trim() && (parseAmount(ovrigFalt.value) === null || !(ovrigKostnad >= 0 && ovrigKostnad <= 50000))){ alert('Övrig kostnad ska vara ett belopp mellan 0 och 50 000 kr.'); ovrigFalt.focus(); return; }
   knapp.disabled = true; knapp.textContent = 'Lägger i lager…';
   res.innerHTML = '';
   try{
     const r = await sheetsFetchWithTimeout(KASSA_API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body: JSON.stringify({ type:'fortnox_klar', key: loadFortnoxKey(), articleNumber: nr, reparator, utfort, andringar: kort.querySelector('[data-io-andr]').value }) }, GA_CREATE_TIMEOUT_MS);
+      body: JSON.stringify({ type:'fortnox_klar', key: loadFortnoxKey(), articleNumber: nr, reparator, utfort, andringar: kort.querySelector('[data-io-andr]').value, ovrigKostnad }) }, GA_CREATE_TIMEOUT_MS);
     const data = await r.json();
     if(!data || data.ok === false) throw new Error((data && data.error) || 'Okänt fel');
     ioArtiklar = ioArtiklar.filter(a => String(a.articleNumber) !== nr); ioOppen = null; ioRita();
@@ -6433,6 +6437,13 @@ document.getElementById('io_lista').addEventListener('click', async e=>{
     knapp.disabled = false; knapp.textContent = 'KLAR – lägg i lager';
     res.innerHTML = '<div class="result-box result-bad" style="margin-top:8px;">' + escapeHtml(fortnoxTimeoutMessage(err)) + '</div>';
   }
+});
+// Övrig kostnad: visar direkt vad inköpet i Fortnox blir efter KLAR.
+document.getElementById('io_lista').addEventListener('input', e=>{
+  const f = e.target.closest('[data-io-ovrig]'); if(!f) return;
+  const bas = Number(f.dataset.kalkyl) || 0, extra = Math.round(parseAmount(f.value) || 0);
+  f.closest('.field').querySelector('[data-io-ovrig-sum]').textContent = extra > 0
+    ? 'Inköp i Fortnox: ' + (prHela(bas) + ' kr') + ' + ' + (prHela(extra) + ' kr') + ' = ' + (prHela(bas + extra) + ' kr') : 'Inköp i Fortnox: ' + (prHela(bas) + ' kr');
 });
 document.getElementById('io_uppdatera').addEventListener('click', ioHamta);
 document.addEventListener('click', e=>{ if(e.target.closest('[data-tab="iordning"]')) ioHamta(); });
