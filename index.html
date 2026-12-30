@@ -2774,7 +2774,7 @@ const LS_SHEETS_URL = 'kassaapp_sheets_url_v1';
 const SHEETS_KASSA_COLS = 10; // datum, oppning, innan, fattIn, utgift, efter, stangning, varde, diff, kommentar
 
 // Versionsstämpel – visas i Google Sheets-panelen så man kan se om en dator kör en gammal kopia av appen.
-const KASSAAPP_VERSION = '2026-12-30a';
+const KASSAAPP_VERSION = '2026-12-30b';
 // Rättar vanliga fel i inklistrade adresser. Viktigast: är man inloggad på flera Google-konton kopierar
 // webbläsaren adressen som ".../macros/u/1/s/.../exec" – den kräver inloggning, och då blockerar
 // webbläsaren svaret ("Failed to fetch"). Tar även bort mellanslag/radbrytningar och "?..."-parametrar,
@@ -6375,10 +6375,16 @@ async function ioHamta(){
   st.textContent = 'Hämtar från Fortnox…';
   try{
     const url = KASSA_API_URL + '?type=fortnox_list_ej_redo&key=' + encodeURIComponent(loadFortnoxKey());
-    const res = await sheetsFetchWithTimeout(url, undefined, FORTNOX_FETCH_TIMEOUT_MS);
-    const data = await res.json();
-    if(!data || data.ok === false) throw new Error((data && data.error) || 'Okänt svar');
-    ioArtiklar = data.items || [];
+    // Servern hämtar högst 30 nya telefoner per gång ("kvar" = hur många som återstår), så fråga igen tills allt kommit.
+    let data;
+    for(let varv = 0; varv < 8; varv++){
+      const res = await sheetsFetchWithTimeout(url, undefined, FORTNOX_FETCH_TIMEOUT_MS);
+      data = await res.json();
+      if(!data || data.ok === false) throw new Error((data && data.error) || 'Okänt svar');
+      ioArtiklar = data.items || [];
+      if(!(data.kvar > 0)) break;
+      st.textContent = 'Hämtar från Fortnox… ' + ioArtiklar.length + ' av ' + data.totalt;
+    }
     st.textContent = ioArtiklar.length ? ioArtiklar.length + ' telefon' + (ioArtiklar.length === 1 ? '' : 'er') + ' att göra iordning · hämtat ' + new Date().toLocaleTimeString('sv-SE', {hour:'2-digit', minute:'2-digit'}) : '';
     ioRita();
   }catch(err){
